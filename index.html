@@ -16,7 +16,7 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rg
 .logo{font-size:1.35rem;font-weight:800;display:flex;align-items:center;gap:8px}
 .logo span{color:var(--g)}
 .logo::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 12px var(--g)}
-.nav-links{display:flex;gap:24px;list-style:none}
+.nav-links{display:flex;gap:22px;list-style:none}
 .nav-links a{color:var(--mu);text-decoration:none;font-size:.95rem}
 .nav-links a:hover{color:var(--g)}
 .nav-right{display:flex;align-items:center;gap:10px}
@@ -60,6 +60,29 @@ section{padding:55px 0}
 .feat-ic{color:var(--g);font-size:1.3rem}
 .feat h4{font-size:1rem;margin-bottom:4px}
 .feat p{color:var(--mu);font-size:.88rem}
+
+/* ==== ОТЗЫВЫ ==== */
+.reviews-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-bottom:30px}
+.reviews-empty{text-align:center;color:var(--mu);padding:40px 20px;background:var(--soft);border:1px dashed var(--line);border-radius:18px;margin-bottom:30px}
+.review-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;transition:.3s}
+.review-card:hover{border-color:rgba(46,204,113,.4);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.review-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.review-name{font-weight:700;font-size:.95rem;color:var(--tx)}
+.review-date{color:var(--mu);font-size:.78rem}
+.review-stars{color:#ffd23f;font-size:1rem;margin-bottom:8px;letter-spacing:1px}
+.review-text{color:var(--mu);font-size:.92rem;white-space:pre-wrap}
+.review-form{max-width:560px;margin:0 auto;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:24px}
+.review-form h3{font-size:1.1rem;margin-bottom:16px;text-align:center}
+.review-form input,.review-form textarea,.review-form select{
+  width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--bg);color:var(--tx);font-family:inherit;font-size:.92rem;margin-bottom:12px;
+}
+.review-form textarea{resize:vertical;min-height:80px}
+.review-form input:focus,.review-form textarea:focus,.review-form select:focus{
+  outline:none;border-color:var(--g);
+}
+.review-form .btn{width:100%}
+
 .cta{margin:40px 0 10px;background:linear-gradient(135deg,rgba(46,204,113,.12),rgba(46,204,113,.03));border:1px solid rgba(46,204,113,.25);border-radius:24px;padding:50px 30px;text-align:center}
 .cta h2{font-size:clamp(1.6rem,3.5vw,2.2rem);margin-bottom:12px}
 .cta p{color:var(--mu);max-width:520px;margin:0 auto 26px}
@@ -105,6 +128,7 @@ footer{border-top:1px solid var(--line);padding:36px 0;margin-top:40px}
     <div class="logo">Stroxy<span>_store</span></div>
     <ul class="nav-links">
       <li><a href="#stars">Telegram Stars</a></li>
+      <li><a href="#reviews">Отзывы</a></li>
       <li><a href="#why">Почему мы</a></li>
       <li><a href="#contact">Контакты</a></li>
     </ul>
@@ -141,6 +165,29 @@ footer{border-top:1px solid var(--line);padding:36px 0;margin-top:40px}
     <h2 class="sec-title">Выбери <span>пакет</span></h2>
     <p class="sec-sub">Пополняй баланс звёзд для подарков, подписок и премиума.</p>
     <div class="grid" id="starsGrid"></div>
+  </section>
+
+  <!-- ОТЗЫВЫ -->
+  <section id="reviews">
+    <h2 class="sec-title">Отзывы <span>клиентов</span></h2>
+    <p class="sec-sub">Что говорят те, кто уже покупал звёзды у нас.</p>
+
+    <div class="reviews-grid" id="reviewsGrid"></div>
+    <div class="reviews-empty" id="reviewsEmpty">Отзывов пока нет — стань первым! ⭐</div>
+
+    <div class="review-form">
+      <h3>Оставить отзыв</h3>
+      <input type="text" id="revName" placeholder="Твоё имя / @username" maxlength="40">
+      <select id="revStars">
+        <option value="5">⭐⭐⭐⭐⭐ — Отлично</option>
+        <option value="4">⭐⭐⭐⭐ — Хорошо</option>
+        <option value="3">⭐⭐⭐ — Нормально</option>
+        <option value="2">⭐⭐ — Плохо</option>
+        <option value="1">⭐ — Ужасно</option>
+      </select>
+      <textarea id="revText" placeholder="Напиши, как всё прошло..." maxlength="300"></textarea>
+      <button class="btn btn-primary" id="addReviewBtn">Отправить отзыв</button>
+    </div>
   </section>
 
   <section id="why">
@@ -268,6 +315,50 @@ function toast(m){
   clearTimeout(tt); tt = setTimeout(()=>t.classList.remove("show"), 1800);
 }
 
+// ==== ОТЗЫВЫ (без дефолтных) ====
+let reviews = [];
+try { reviews = JSON.parse(localStorage.getItem("stroxy_reviews") || "[]"); } catch(e){ reviews = []; }
+
+function renderReviews(){
+  const el = document.getElementById("reviewsGrid");
+  const empty = document.getElementById("reviewsEmpty");
+
+  if(!reviews.length){
+    el.innerHTML = "";
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+  el.innerHTML = reviews.map(r => `
+    <div class="review-card">
+      <div class="review-head">
+        <div class="review-name">${r.name}</div>
+        <div class="review-date">${r.date}</div>
+      </div>
+      <div class="review-stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</div>
+      <div class="review-text">${r.text}</div>
+    </div>
+  `).join("");
+  localStorage.setItem("stroxy_reviews", JSON.stringify(reviews));
+}
+
+document.getElementById("addReviewBtn").onclick = () => {
+  const name = document.getElementById("revName").value.trim() || "Аноним";
+  const starsVal = parseInt(document.getElementById("revStars").value);
+  const text = document.getElementById("revText").value.trim();
+  if(!text){ toast("Напиши текст отзыва"); return; }
+
+  const now = new Date();
+  const date = now.toLocaleDateString("ru-RU");
+  reviews.unshift({ name, stars: starsVal, text, date });
+  renderReviews();
+
+  document.getElementById("revName").value = "";
+  document.getElementById("revText").value = "";
+  toast("Отзыв добавлен ⭐");
+};
+
+renderReviews();
 renderCart();
 </script>
 </body>
